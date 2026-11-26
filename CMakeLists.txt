@@ -30,6 +30,8 @@ target_sources(Editor PUBLIC
 	Editor/src/Renderer/Window.h
 	Editor/src/Renderer/Application.h
 	Editor/src/Renderer/Vertex.h
+	Editor/src/OS/OS.h
+	Editor/src/OS/OS.cpp
 )
 
 target_include_directories(Editor PRIVATE
