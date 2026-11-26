@@ -6,6 +6,11 @@
 #include <tiny_obj_loader.h>
 #include "Application.h"
 
+#ifdef _WIN32
+#include <Windows.h>
+#include <shobjidl.h> 
+#endif
+
 void Application::initImGui() {
 	VkDescriptorPoolSize pool_sizes[] =
 	{
@@ -77,6 +82,57 @@ void Application::initImGui() {
 	ImGuiImageID = ImGui_ImplVulkan_AddTexture(textureSampler, textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 
+#ifdef _WIN32
+// Helper function that opens the native Windows dialog and returns the path
+std::wstring OpenFileDialog(HWND ownerHwnd = nullptr)
+{
+	std::wstring filePath;
+
+	HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+	const bool shouldUninitialize = SUCCEEDED(hr);
+
+	if (SUCCEEDED(hr) || hr == RPC_E_CHANGED_MODE)
+	{
+		IFileOpenDialog* pFileOpen = nullptr;
+		hr = CoCreateInstance(
+			CLSID_FileOpenDialog,
+			nullptr,
+			CLSCTX_INPROC_SERVER,
+			IID_IFileOpenDialog,
+			reinterpret_cast<void**>(&pFileOpen));
+
+		if (SUCCEEDED(hr) && pFileOpen)
+		{
+			hr = pFileOpen->Show(ownerHwnd);
+			if (SUCCEEDED(hr))
+			{
+				IShellItem* pItem = nullptr;
+				hr = pFileOpen->GetResult(&pItem);
+				if (SUCCEEDED(hr) && pItem)
+				{
+					PWSTR pszFilePath = nullptr;
+					hr = pItem->GetDisplayName(SIGDN_FILESYSPATH, &pszFilePath);
+					if (SUCCEEDED(hr) && pszFilePath)
+					{
+						filePath = pszFilePath;
+						CoTaskMemFree(pszFilePath);
+					}
+					pItem->Release();
+				}
+			}
+			pFileOpen->Release();
+		}
+	}
+
+	if (shouldUninitialize)
+	{
+		CoUninitialize();
+	}
+
+	return filePath;
+}
+#endif
+
 void Application::DrawImGuiFrame() {
 	ImGui_ImplVulkan_NewFrame();
 	ImGui_ImplGlfw_NewFrame();
@@ -85,7 +141,10 @@ void Application::DrawImGuiFrame() {
 	if (ImGui::BeginMainMenuBar()) {
 		if (ImGui::BeginMenu("File")) {
 			if (ImGui::MenuItem("New Project", "Ctrl+N")) {}
-			if (ImGui::MenuItem("Open")){}
+			if (ImGui::MenuItem("Open"))
+			{
+				std::wcout << OpenFileDialog() << "\n";
+			}
 			if (ImGui::BeginMenu("Open Recents")) {
 				//for loop on all recent files.
 				if (ImGui::MenuItem("MyProject", "../")) { /* Open said project */ }

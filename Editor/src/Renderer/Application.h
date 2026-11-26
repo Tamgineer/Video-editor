@@ -26,6 +26,8 @@
 #include <fstream>
 #include <unordered_map>
 
+
+
 class Application {
 public:
 	Application(std::string name, int w, int h) : window{name, w, h } {
